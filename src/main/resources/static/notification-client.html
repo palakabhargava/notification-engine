@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Notification Engine</title>
+
+    <style>
+
+        body{
+            font-family: Arial, sans-serif;
+            background:#f4f4f4;
+            padding:30px;
+        }
+
+        h2{
+            color:#333;
+        }
+
+        .notification{
+
+            border-left:6px solid #2196F3;
+            background:white;
+            padding:15px;
+            margin-bottom:12px;
+            border-radius:8px;
+            box-shadow:0 3px 10px rgba(0,0,0,.1);
+
+        }
+
+        .HIGH{
+            border-left-color:red;
+        }
+
+        .MEDIUM{
+            border-left-color:orange;
+        }
+
+        .LOW{
+            border-left-color:green;
+        }
+
+        .type{
+            font-weight:bold;
+        }
+
+        .priority{
+            float:right;
+        }
+
+        .time{
+            color:gray;
+            font-size:12px;
+            margin-top:8px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<h2>Notification Panel</h2>
+
+<div id="messages"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+
+<script>
+
+const socket = new SockJS("http://localhost:8082/ws");
+
+const client = new StompJs.Client({
+
+    webSocketFactory: () => socket,
+
+    reconnectDelay:5000,
+
+    debug:(str)=>console.log(str),
+
+    onConnect:()=>{
+
+        console.log("CONNECTED");
+
+        client.subscribe("/topic/notifications",(message)=>{
+
+            const notification = JSON.parse(message.body);
+
+            const div=document.createElement("div");
+
+            div.className="notification "+notification.priority;
+
+            div.innerHTML=`
+
+                <div class="type">
+                    ${notification.type}
+                    <span class="priority">
+                        ${notification.priority}
+                    </span>
+                </div>
+
+                <div>
+                    ${notification.message}
+                </div>
+
+                <div class="time">
+                    ${notification.createdAt}
+                </div>
+
+            `;
+
+            document
+                .getElementById("messages")
+                .prepend(div);
+
+        });
+
+    },
+
+    onStompError:(frame)=>{
+        console.error(frame);
+    }
+
+});
+
+client.activate();
+
+</script>
+
+</body>
+
+</html>
